@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NUNIES PC CLOUD</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;color:white;background:#0876b9;overflow:hidden}
+.desktop{height:100dvh;background:linear-gradient(135deg,#075b9e,#0089ce 55%,#071d56);padding:20px}
+.icons{display:flex;flex-direction:column;gap:24px;width:85px}
+.app{width:75px;text-align:center;padding:8px;cursor:pointer;border:1px solid transparent}
+.app:active,.app:hover{background:#ffffff30;border-color:#ffffff55}
+.app span{font-size:34px;display:block;margin-bottom:5px}
+.taskbar{position:fixed;bottom:0;left:0;width:100%;height:52px;background:#172333eF;display:flex;align-items:center;justify-content:center;gap:22px;backdrop-filter:blur(15px)}
+.taskbar button{background:transparent;color:white;border:0;font-size:25px;cursor:pointer}
+.clock{position:absolute;right:14px;font-size:13px;text-align:center}
+.start{display:none;position:fixed;bottom:60px;left:10px;width:min(350px,90vw);height:440px;background:#172333f5;border:1px solid #ffffff55;border-radius:8px;padding:20px}
+.start h2{font-weight:400}
+.start button{display:block;width:100%;padding:13px;text-align:left;background:transparent;color:white;border:0;font-size:16px}
+.start button:hover{background:#ffffff22}
+.window{display:none;position:fixed;top:12%;left:5%;width:90%;height:65%;background:#f0f0f0;color:#222;border-radius:8px;box-shadow:0 8px 30px #0008}
+.window header{background:#24364b;color:white;padding:14px;display:flex;justify-content:space-between}
+.window main{padding:20px}
+</style>
+</head>
+<body>
+<div class="desktop">
+<div class="icons">
+<div class="app" onclick="openApp('Este Computador')"><span>🖥️</span>Este PC</div>
+<div class="app" onclick="openApp('Navegador')"><span>🌐</span>Navegador</div>
+<div class="app" onclick="openApp('Arquivos')"><span>📁</span>Arquivos</div>
+<div class="app" onclick="openApp('Configurações')"><span>⚙️</span>Configurações</div>
+<div class="app" onclick="openApp('Lixeira')"><span>🗑️</span>Lixeira</div>
+</div>
+<div class="window" id="window">
+<header><span id="windowTitle">Aplicativo</span>
+<button onclick="closeApp()">✕</button></header>
+<main id="windowContent"></main>
+</div>
+</div>
+<div class="start" id="start">
+<h2>Iniciar</h2>
+<input placeholder="Pesquisar aplicativos..." style="width:100%;padding:12px">
+<button onclick="openApp('Este Computador')">🖥️ Este Computador</button>
+<button onclick="openApp('Navegador')">🌐 Navegador</button>
+<button onclick="openApp('Arquivos')">📁 Arquivos</button>
+<button onclick="openApp('Configurações')">⚙️ Configurações</button>
+</div>
+<div class="taskbar">
+<button onclick="toggleStart()">⊞</button>
+<button onclick="openApp('Arquivos')">📁</button>
+<button onclick="openApp('Navegador')">🌐</button>
+<div class="clock" id="clock"></div>
+</div>
+<script>
+function toggleStart(){
+let s=document.getElementById('start');
+s.style.display=s.style.display==='block'?'none':'block';
+}
+function openApp(name){
+document.getElementById('windowTitle').textContent=name;
+document.getElementById('windowContent').textContent=
+name==='Navegador'?'Navegador de demonstração.':
+name==='Este Computador'?'NUNIES PC CLOUD — Este computador':
+name==='Arquivos'?'Gerenciador de arquivos de demonstração.':
+name==='Configurações'?'Configurações do NUNIES PC CLOUD':
+name==='Lixeira'?'A lixeira está vazia.':name;
+document.getElementById('window').style.display='block';
+document.getElementById('start').style.display='none';
+}
+function closeApp(){
+document.getElementById('window').style.display='none';
+}
+function updateClock(){
+document.getElementById('clock').innerHTML=
+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+
+'<br>'+new Date().toLocaleDateString('pt-BR');
+}
+updateClock();setInterval(updateClock,1000);
+</script>
+</body>
+</html>
