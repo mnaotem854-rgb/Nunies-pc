@@ -1,0 +1,73 @@
+
+name: RDP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  secure-rdp:
+    runs-on: windows-latest
+    timeout-minutes: 390
+
+    steps:
+      - name: Configure secure RDP
+        shell: pwsh
+        run: |
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name 'fDenyTSConnections' -Value 0 -Force
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'UserAuthentication' -Value 1 -Force
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'SecurityLayer' -Value 2 -Force
+
+          Get-NetFirewallRule -DisplayName 'NUNIES-RDP-Tailscale' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+          New-NetFirewallRule -DisplayName 'NUNIES-RDP-Tailscale' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 3389 -RemoteAddress '100.64.0.0/10' -Profile Any
+          Restart-Service TermService -Force
+
+      - name: Create RDP user
+        shell: pwsh
+        env:
+          RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:RDP_PASSWORD)) {
+            throw 'Configure RDP_PASSWORD in GitHub Secrets.'
+          }
+          $secure = ConvertTo-SecureString $env:RDP_PASSWORD -AsPlainText -Force
+          New-LocalUser -Name 'NUNIES-RDP' -Password $secure -AccountNeverExpires
+          Add-LocalGroupMember -Group 'Remote Desktop Users' -Member 'NUNIES-RDP'
+
+      - name: Install Tailscale
+        shell: pwsh
+        run: |
+          $installer = "$env:TEMP\tailscale.msi"
+          Invoke-WebRequest 'https://pkgs.tailscale.com/stable/tailscale-setup-1.82.0-amd64.msi' -OutFile $installer
+          $p = Start-Process msiexec.exe -ArgumentList @('/i', $installer, '/quiet', '/norestart') -Wait -PassThru
+          Remove-Item $installer -Force
+          if ($p.ExitCode -notin @(0,3010)) { throw 'Tailscale installation failed.' }
+
+      - name: Connect Tailscale
+        shell: pwsh
+        env:
+          TAILSCALE_AUTH_KEY: ${{ secrets.TAILSCALE_AUTH_KEY }}
+        run: |
+          if (-not $env:TAILSCALE_AUTH_KEY) { throw 'Configure TAILSCALE_AUTH_KEY in GitHub Secrets.' }
+          $ts = "$env:ProgramFiles\Tailscale\tailscale.exe"
+          & $ts up "--authkey=$env:TAILSCALE_AUTH_KEY" "--hostname=nunies-runner-$env:GITHUB_RUN_ID"
+          if ($LASTEXITCODE -ne 0) { throw 'Tailscale connection failed.' }
+          $ip = & $ts ip -4
+          if (-not $ip) { throw 'Tailscale IP not assigned.' }
+          "TAILSCALE_IP=$ip" >> $env:GITHUB_ENV
+          Write-Host "Tailscale IP: $ip"
+
+      - name: Check RDP
+        shell: pwsh
+        run: |
+          Get-Service TermService
+          Write-Host "Host: $env:TAILSCALE_IP"
+          Write-Host 'User: NUNIES-RDP'
+          Write-Host 'Password is stored in GitHub Secrets.'
+
+      - name: Keep session active
+        shell: pwsh
+        run: |
+          while ($true) {
+            Write-Host "[$(Get-Date)] Temporary runner active."
+            Start-Sleep -Seconds 300
+          }
